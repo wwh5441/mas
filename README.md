@@ -21,19 +21,22 @@
 
 ### a. 多客户端认证持久化
 
-从三个主流 AI 客户端自动提取并持久化认证信息：
+从四个主流 AI 客户端自动提取并持久化认证信息：
 
-| 客户端 | Token 来源 | 说明 |
-|--------|------------|------|
-| **Antigravity** | 日志文件 / OAuth | 自动从 Antigravity 日志提取 refresh_token |
-| **Gemini CLI** | `~/.gemini/oauth_creds.json` | 读取 CLI 登录凭据 |
-| **Kiro IDE** | `kiro-auth-token.json` | 自动发现 Kiro 凭据 |
+| 路由 | 客户端 | Token 来源 | 支持模型 |
+|------|--------|------------|----------|
+| **A1** | Antigravity | 日志提取 refresh_token → OAuth 刷新 | Claude, Gemini 3 Pro High |
+| **A2** | Antigravity | chatParams / state.vscdb | Gemini 3 Pro Preview |
+| **C** | Gemini CLI | `~/.gemini/oauth_creds.json` | Gemini 2.5 Flash/Pro |
+| **K** | Kiro IDE | `kiro-auth-token.json` | Claude via AWS |
 
 核心能力：
 - 自动刷新过期 Token
 - SQLite 持久化缓存
 - 冷却管理，避免频繁刷新
 - 多 Token 负载均衡
+
+> 详细说明见 `token_manager/README.md`
 
 ### b. 多格式兼容
 

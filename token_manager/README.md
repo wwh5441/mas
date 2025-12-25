@@ -74,22 +74,106 @@ TMR 根据模型自动路由到对应的认证来源：
 
 | 路由 | 代码标识 | Token 来源 | 模型 | 状态 |
 |------|----------|------------|------|------|
-| **A1** | `antigravity` | Refresh Token 刷新 | Claude, G3, GPT | ⏳ 待实现 |
-| **A2** | `antigravity_legacy` | 日志/chatParams | G3PP | 走 legacy |
-| **C** | `cli` | ~/.gemini/oauth_creds.json | G25P, G25F | ✅ 工作 |
+| **A1** | `antigravity` | Refresh Token 刷新 | Claude, G3 Pro High, GPT | ✅ 工作 |
+| **A2** | `antigravity_legacy` | chatParams/state.vscdb | G3 Pro Preview | ✅ 工作 |
+| **C** | `cli` | ~/.gemini/oauth_creds.json | G2.5 Pro, G2.5 Flash | ✅ 工作 |
+| **K** | `kiro` | kiro-auth-token.json | Claude via Kiro | ✅ 工作 |
 
 ### 路由映射
 
 ```python
-# model_client.py 中的 MODEL_AUTH_MAP
+# config.py 中的 MODEL_AUTH_MAP
 MODEL_AUTH_MAP = {
-    "claude-sonnet-4-5": "antigravity",      # -> A1
-    "gemini-3-pro-high": "antigravity",      # -> A1
-    "gemini-3-pro-preview": "antigravity_legacy",  # -> legacy
-    "gemini-2.5-flash": "cli",               # -> C
-    "gemini-2.5-pro": "cli",                 # -> C
+    # A1: Antigravity 主路由
+    "claude-sonnet-4-5-thinking": "antigravity",
+    "claude-opus-4-5-thinking": "antigravity",
+    "gemini-3-pro-high": "antigravity",
+
+    # A2: Antigravity Legacy (低 RPM)
+    "gemini-3-pro-preview": "antigravity_legacy",
+
+    # C: Gemini CLI
+    "gemini-2.5-flash": "cli",
+    "gemini-2.5-pro": "cli",
+
+    # K: Kiro IDE
+    "claude-opus-4-5-kiro": "kiro",
+    "claude-sonnet-4-5-kiro": "kiro",
 }
 ```
+
+---
+
+## 认证路由详解
+
+### A1: Antigravity 主路由
+
+**Token 来源**: 从 Antigravity 日志自动提取 `refresh_token`，通过 OAuth 刷新获取 `access_token`
+
+**日志路径**:
+```
+~/Library/Application Support/Antigravity/logs/*/window1/exthost/google.antigravity/Antigravity.log
+```
+
+**工作流程**:
+1. 扫描日志文件，正则匹配 `Bearer 1//xxx` 或 `"refresh_token":"1//xxx"`
+2. 使用 refresh_token 调用 Google OAuth 端点刷新
+3. 缓存 access_token 到 SQLite，设置过期时间
+4. 过期前自动刷新
+
+**支持模型**: Claude Sonnet/Opus, Gemini 3 Pro High, GPT
+
+### A2: Antigravity Legacy 路由
+
+**Token 来源**: 从 Antigravity 本地服务或数据库获取
+
+**获取方式** (优先级从高到低):
+1. `localhost:9092` chatParams - 需要 Antigravity 运行
+2. `state.vscdb` SQLite 数据库 - Antigravity 关闭时可用
+
+**工作流程**:
+1. 尝试访问 `http://localhost:9092/`，解析 `window.chatParams`
+2. Base64 解码获取 `apiKey` (即 access_token)
+3. 如果失败，读取 `~/Library/Application Support/Antigravity/User/globalStorage/state.vscdb`
+4. 查询包含 `ya29.` 的 token
+
+**支持模型**: Gemini 3 Pro Preview (低 RPM 限制)
+
+### C: Gemini CLI 路由
+
+**Token 来源**: Gemini CLI 登录凭据文件
+
+**凭据路径**:
+```
+~/.gemini/oauth_creds.json
+# 或
+~/.config/gemini/oauth_creds.json
+```
+
+**工作流程**:
+1. 读取 JSON 文件获取 `refresh_token`
+2. 使用文件中的 `client_id`/`client_secret` 刷新
+3. 如果文件中没有，使用默认的 CLI 凭据
+
+**支持模型**: Gemini 2.5 Flash, Gemini 2.5 Pro
+
+### K: Kiro IDE 路由
+
+**Token 来源**: Kiro IDE 认证文件
+
+**凭据路径** (自动发现):
+```
+~/.kiro/kiro-auth-token.json
+# 或 Kiro 应用数据目录
+```
+
+**工作流程**:
+1. 自动发现 Kiro 凭据文件
+2. 支持 `social` 和 `builder_id` 两种认证方式
+3. 调用 AWS Cognito 刷新 token
+4. 获取 `profile_arn` 用于 API 调用
+
+**支持模型**: Claude Sonnet/Opus (通过 Kiro/AWS CodeWhisperer)
 
 ---
 
