@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+eggs/
+*.egg
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Data files (contain sensitive tokens)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+token_manager/tmr.db
+
+# Logs
+logs/*.log
+logs/*.json
+
+# Config with secrets
+configs/
+*_credentials.json
+*_token.json
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/

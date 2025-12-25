@@ -1,0 +1,14 @@
+# MAS - Model API Server Dependencies
+
+# Web Framework
+fastapi>=0.100.0
+uvicorn>=0.23.0
+
+# HTTP Client
+httpx>=0.24.0
+
+# JSON (fast)
+orjson>=3.9.0
+
+# Optional: SOCKS proxy support
+# httpx[socks]
